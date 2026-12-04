@@ -4,6 +4,30 @@ import type { Episode } from "./types";
 /** On The Court. Newest first. */
 export const episodes: Episode[] = [
   {
+    number: 9,
+    slug: "nba-awards-so-far",
+    title: "My NBA awards so far: MVP, DPOY, Most Improved and my champion",
+    titleAccent: "so far",
+    standfirst:
+      "Seven awards, one ballot. The Sixth Man race, my Most Improved Player, why Wemby has Defensive Player locked up, my NBA Cup MVP, the MVP pick I already regret, and my champion.",
+    date: "2026-12-03",
+    runtime: "6:22",
+    guests: "Jaiye",
+    youtubeId: "vr_AlAZIwbk",
+    myTake: "They should ban people that tall. They're just gonna cook.",
+    chapters: [
+      { time: "00:00", text: "Cold open. They should ban people that tall." },
+      { time: "00:13", text: "3, 2, 1. On The Court. Today we are doing the awards." },
+      { time: "00:21", text: "Sixth Man of the Year. Payton Pritchard or Jrue Holiday." },
+      { time: "01:29", text: "Most Improved Player. I have to go with my man Ty Jerome." },
+      { time: "02:30", text: "Defensive Player of the Year. Wemby's got that one locked up." },
+      { time: "03:47", text: "NBA Cup MVP. Call me biased all you want, I got the Blazers." },
+      { time: "04:40", text: "MVP. I had Wemby, but I'm starting to regret that." },
+      { time: "05:11", text: "NBA Champion. Wemby needs his revenge." },
+      { time: "05:39", text: "Finals MVP. Of course it's Wemby." },
+    ],
+  },
+  {
     number: 8,
     slug: "heat-turnaround",
     title: "Why the Heat turned around (and who cares about the trade?)",
