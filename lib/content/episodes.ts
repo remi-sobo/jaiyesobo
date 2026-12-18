@@ -4,6 +4,29 @@ import type { Episode } from "./types";
 /** On The Court. Newest first. */
 export const episodes: Episode[] = [
   {
+    number: 10,
+    slug: "is-wemby-bad-luck",
+    title: "Is Wemby bad luck? He is 0 and 7 in finals",
+    titleAccent: "bad luck?",
+    standfirst:
+      "The NBA Cup is over and something has been bothering me. Wemby is 0 and 7 in finals. Plus PG-13 in the fourth quarter, how Stephon Castle made the All-Tournament Team, a balloon that crashed the show, and why the Thunder are just buns right now.",
+    date: "2026-12-18",
+    runtime: "6:26",
+    guests: "Jaiye",
+    youtubeId: "4yUj5NVmZIE",
+    myTake: "How do you lose that many finals in a row without winning one?",
+    chapters: [
+      { time: "00:00", text: "Cold open. Wemby's just bad luck when it comes to championships." },
+      { time: "00:14", text: "3, 2, 1. On The Court. This little feeling that I've got." },
+      { time: "00:21", text: "Wemby in big games. He is 0 and 7." },
+      { time: "01:23", text: "The Cup final. His name is PG-13." },
+      { time: "02:53", text: "How did Stephon Castle make the All-Tournament Team?" },
+      { time: "03:34", text: "The wild card. And when I said buns, did that happen?" },
+      { time: "04:47", text: "The Thunder are literally like 10th. That's horrible." },
+      { time: "05:31", text: "The whole West. Am I missing a team?" },
+    ],
+  },
+  {
     number: 9,
     slug: "nba-awards-so-far",
     title: "My NBA awards so far: MVP, DPOY, Most Improved and my champion",
