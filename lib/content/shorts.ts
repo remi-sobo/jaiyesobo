@@ -16,6 +16,12 @@ export type Short = {
 /** Newest first. Built by the on-the-court-edit skill (build_shorts.py). */
 export const shorts: Short[] = [
   { id: "runitback-promo", title: "I'm 9. I made an NBA picks game. I think I can beat you.", seconds: 31, link: { href: "/runitback", label: "Play Run It Back Picks free" } },
+  { id: "ep10-wemby-is-0-and-7", title: "Wemby is 0 and 7 in finals. Is he bad luck?", seconds: 38, episodeSlug: "is-wemby-bad-luck" },
+  { id: "ep10-buns-equals-balloons", title: "I said buns and a balloon showed up", seconds: 25, episodeSlug: "is-wemby-bad-luck" },
+  { id: "ep10-pg-13-should-be-mvp", title: "PG-13 should have been the Cup MVP", seconds: 30, episodeSlug: "is-wemby-bad-luck" },
+  { id: "ep10-missing-a-team", title: "Naming every team in the West (I forgot one)", seconds: 38, episodeSlug: "is-wemby-bad-luck" },
+  { id: "ep10-thunder-are-buns", title: "How are the Thunder this bad?", seconds: 41, episodeSlug: "is-wemby-bad-luck" },
+  { id: "ep10-how-did-castle-make-it", title: "How did Stephon Castle make the All-Tournament Team?", seconds: 35, episodeSlug: "is-wemby-bad-luck" },
   { id: "cade-made-history", title: "Cade did something nobody has ever done", seconds: 31, episodeSlug: "pistons-wizards-2ot" },
   { id: "bold-prediction-wizards", title: "Bold prediction alert: the Wizards make the playoffs", seconds: 26, episodeSlug: "pistons-wizards-2ot" },
   { id: "cade-all-nba", title: "Is Cade All-NBA this year?", seconds: 21, episodeSlug: "pistons-wizards-2ot" },
