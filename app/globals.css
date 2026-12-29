@@ -174,3 +174,19 @@ body::before {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* The learning page prints dark on white, for his monthly record. */
+@media print {
+  body:has(.learning),
+  body:has(.learning) * {
+    --color-warm-bg: #fff;
+    --color-warm-surface: #fff;
+    --color-bone: #111;
+    --color-warm-mute: #555;
+    --color-line: #ddd;
+    --color-line-strong: #999;
+  }
+  body:has(.learning) { background: #fff; }
+  body:has(.learning)::before { display: none; }
+  .learning article { break-inside: avoid; }
+}

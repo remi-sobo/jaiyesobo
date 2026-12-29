@@ -46,9 +46,10 @@ export default function Sidebar({
       kids={kids}
       activeKidId={activeKidId}
       is={is}
+      pathname={pathname}
       onLogout={logout}
     />
-    <aside className="hidden md:flex w-60 shrink-0 bg-[var(--color-warm-surface)] border-r border-[var(--color-line)] px-5 py-8 flex-col gap-10 sticky top-0 h-screen">
+    <aside className="hidden print:hidden md:flex w-60 shrink-0 bg-[var(--color-warm-surface)] border-r border-[var(--color-line)] px-5 py-8 flex-col gap-10 sticky top-0 h-screen">
       <div className="pb-6 border-b border-[var(--color-line)]">
         <div className="font-[family-name:var(--font-fraunces)] font-black text-xl tracking-tight">
           {activeKidName}
@@ -97,7 +98,8 @@ export default function Sidebar({
       <NavGroup label="Season">
         <NavItem href="/admin/sportsbook" active={is("/admin/sportsbook")} label="Run It Back Picks" />
         <NavItem href="/admin/predictions" active={is("/admin/predictions")} label="NBA Predictions" />
-        <NavItem href="/admin/openrun" active={is("/admin/openrun")} label="Open Run" />
+        <NavItem href="/admin/openrun" active={pathname === "/admin/openrun"} label="Open Run players" />
+        <NavItem href="/admin/openrun/learning" active={is("/admin/openrun/learning")} label="Open Run learning" />
       </NavGroup>
 
       <NavGroup label="Site">
@@ -143,7 +145,8 @@ const MOBILE_LINKS = [
   { href: "/admin/feedback", label: "Feedback" },
   { href: "/admin/sportsbook", label: "Run It Back" },
   { href: "/admin/predictions", label: "Predictions" },
-  { href: "/admin/openrun", label: "Open Run" },
+  { href: "/admin/openrun", label: "Open Run players" },
+  { href: "/admin/openrun/learning", label: "Open Run learning" },
   { href: "/admin/analytics", label: "Analytics" },
   { href: "/admin/replies", label: "Replies" },
   { href: "/admin/setup", label: "Setup" },
@@ -156,6 +159,7 @@ function MobileBar({
   kids,
   activeKidId,
   is,
+  pathname,
   onLogout,
 }: {
   activeKidName: string;
@@ -163,10 +167,11 @@ function MobileBar({
   kids: Kid[];
   activeKidId: string;
   is: (href: string) => boolean;
+  pathname: string;
   onLogout: () => void;
 }) {
   return (
-    <div className="md:hidden border-b border-[var(--color-line)] bg-[var(--color-warm-surface)] px-4 pt-4">
+    <div className="print:hidden md:hidden border-b border-[var(--color-line)] bg-[var(--color-warm-surface)] px-4 pt-4">
       <div className="flex items-center justify-between gap-3">
         <div className="font-[family-name:var(--font-fraunces)] font-black text-lg tracking-tight">
           {activeKidName}
@@ -189,7 +194,7 @@ function MobileBar({
       )}
       <nav className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 pb-2">
         {MOBILE_LINKS.map((l) => {
-          const active = is(l.href);
+          const active = l.href === "/admin/openrun" ? pathname === l.href : is(l.href);
           return (
             <Link
               key={l.href}

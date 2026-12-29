@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { todayIso } from "@/lib/data";
+import { keepWork } from "@/lib/openrun/work";
 
 const MAX_BYTES = 400_000;
 type Row = { slot: number; at: number; data: Record<string, unknown> | null };
@@ -58,5 +59,7 @@ export async function storeSave(req: Request, player: string | null) {
     console.error(JSON.stringify({ scope: "openrun.save", err: error.message }));
     return NextResponse.json({ error: "save_failed" }, { status: 500 });
   }
+  // Only Jaiye's own work is kept. Deleting a game isn't work.
+  if (!player && isGame) after(() => keepWork(now.data?.data ?? null, data as Record<string, unknown>));
   return NextResponse.json({ ok: true });
 }
