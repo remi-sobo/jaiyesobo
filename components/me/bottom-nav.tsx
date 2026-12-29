@@ -27,6 +27,11 @@ export default function BottomNav() {
         <Link href="/me/photos" className="hover:text-[var(--color-red)] transition-colors">
           My Photos
         </Link>
+        {/* A plain link: the game is its own page, not part of the app router. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/me/openrun" className="hover:text-[var(--color-red)] transition-colors">
+          Open Run
+        </a>
       </div>
       <button type="button" onClick={logout} className="hover:text-[var(--color-red)] transition-colors">
         Log out
