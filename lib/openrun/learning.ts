@@ -153,7 +153,7 @@ export const RANGES = [
 export type RangeKey = (typeof RANGES)[number]["key"];
 
 /** First and last day to show, as Pacific dates, both included. */
-export function rangeDays(key: string | undefined, now: number): { key: RangeKey; from: string; to: string } {
+export function rangeDays(key: string | undefined, now = Date.now()): { key: RangeKey; from: string; to: string } {
   const today = pacificDay(now);
   const [y, m] = today.split("-").map(Number);
   const iso = (d: Date) => d.toISOString().slice(0, 10);

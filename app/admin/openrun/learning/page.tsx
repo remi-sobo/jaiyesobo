@@ -22,7 +22,7 @@ const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString(
 
 export default async function OpenRunLearning(props: { searchParams: Promise<{ range?: string }> }) {
   await requireAdmin("/admin/openrun/learning");
-  const range = rangeDays((await props.searchParams).range, Date.now());
+  const range = rangeDays((await props.searchParams).range);
   const loaded = await loadLearning(range.from, range.to).catch((err) => {
     console.error(JSON.stringify({ scope: "openrun.learning", err: String(err) }));
     return null;
