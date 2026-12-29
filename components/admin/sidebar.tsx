@@ -97,6 +97,7 @@ export default function Sidebar({
       <NavGroup label="Season">
         <NavItem href="/admin/sportsbook" active={is("/admin/sportsbook")} label="Run It Back Picks" />
         <NavItem href="/admin/predictions" active={is("/admin/predictions")} label="NBA Predictions" />
+        <NavItem href="/admin/openrun" active={is("/admin/openrun")} label="Open Run" />
       </NavGroup>
 
       <NavGroup label="Site">
@@ -142,6 +143,7 @@ const MOBILE_LINKS = [
   { href: "/admin/feedback", label: "Feedback" },
   { href: "/admin/sportsbook", label: "Run It Back" },
   { href: "/admin/predictions", label: "Predictions" },
+  { href: "/admin/openrun", label: "Open Run" },
   { href: "/admin/analytics", label: "Analytics" },
   { href: "/admin/replies", label: "Replies" },
   { href: "/admin/setup", label: "Setup" },

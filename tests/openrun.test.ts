@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRange, preparePage } from "@/lib/openrun/store";
+import { checkPasscode, hashPasscode, makeToken, readToken } from "@/lib/openrun/players";
+import { OPENRUN_SHIM, openrunShim } from "@/lib/openrun/shim";
 import { AskBody, findJson } from "@/lib/openrun/ask";
 
 describe("open run files", () => {
@@ -35,5 +37,35 @@ describe("open run grading", () => {
     expect(AskBody.safeParse({ prompt: [{ role: "user", content: "hi" }], json: true }).success).toBe(true);
     expect(AskBody.safeParse({ prompt: "x".repeat(20_001), json: true }).success).toBe(false);
     expect(AskBody.safeParse({ prompt: [{ role: "system", content: "hi" }], json: true }).success).toBe(false);
+  });
+});
+
+describe("open run players", () => {
+  process.env.SESSION_SECRET ??= "test-secret";
+  const id = "0b9f6c1e-0000-4000-8000-000000000001";
+
+  it("keeps only a salted hash of a passcode", async () => {
+    const a = await hashPasscode("012345");
+    expect(a).not.toContain("012345");
+    expect(a).not.toBe(await hashPasscode("012345"));
+    expect(await checkPasscode("012345", a)).toBe(true);
+    expect(await checkPasscode("012346", a)).toBe(false);
+    expect(await checkPasscode("012345", null)).toBe(false);
+  });
+
+  it("only trusts a sign-in it made, until it runs out", () => {
+    const t = makeToken({ id, epoch: 2 }, 1000);
+    expect(readToken(t, 2000)).toEqual({ id, epoch: 2 });
+    expect(readToken(t.replace(".2.", ".3."), 2000)).toBeNull();
+    expect(readToken(t, 1000 + 31 * 86_400_000)).toBeNull();
+    expect(readToken("a.b.c.d", 2000)).toBeNull();
+    expect(readToken(undefined)).toBeNull();
+  });
+
+  it("makes a script that runs, whatever the player's name is", () => {
+    const shim = openrunShim({ api: "/api/openrun/", lock: "/openrun/login", lockText: "sign in", player: { id, name: "</script><b>", kind: "friend" } });
+    expect(shim).not.toContain("</script>");
+    expect(() => new Function(shim)).not.toThrow();
+    expect(() => new Function(OPENRUN_SHIM)).not.toThrow();
   });
 });
