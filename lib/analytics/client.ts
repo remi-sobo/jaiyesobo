@@ -11,7 +11,7 @@ import type { WireBatch, WireEvent } from "./types";
 const ENDPOINT = "/api/pulse";
 const VISITOR_KEY = "js_vid";
 const SESSION_KEY = "js_sid";
-const PRIVATE_AREAS = ["/admin", "/me", "/games-admin", "/api"];
+const PRIVATE_AREAS = ["/admin", "/me", "/games-admin", "/openrun", "/api"];
 
 let queue: WireEvent[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;

@@ -46,7 +46,7 @@ export default function PlayerList({ players }: { players: AdminPlayer[] }) {
                 <>
                   <form action={act}>
                     <input type="hidden" name="id" value={p.id} />
-                    <button name="what" value="switch" disabled={busy} className={button}>{p.active ? "Switch off" : "Switch on"}</button>
+                    <button name="what" value={p.active ? "off" : "on"} disabled={busy} className={button}>{p.active ? "Switch off" : "Switch on"}</button>
                   </form>
                   <details>
                     <summary className={`${button} cursor-pointer list-none`}>Delete</summary>

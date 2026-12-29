@@ -21,6 +21,7 @@ export async function serveGame(req: Request, name: string, opts: { base: string
     // Named by hash, so a page that's still open keeps getting the files it started with.
     const v = new URL(req.url).searchParams.get("v");
     const hash = v && /^[0-9a-f]{64}$/.test(v) ? v : file.h;
+    if (!opts.songs && Object.values(release.files).some((f) => f.h === hash && f.type.startsWith("audio"))) return new NextResponse("Not found", { status: 404 });
     const bytes = await readFile(hash);
     const headers: Record<string, string> = {
       "Content-Type": file.type,

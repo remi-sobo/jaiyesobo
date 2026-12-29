@@ -54,7 +54,7 @@ describe("open run players", () => {
   });
 
   it("only trusts a sign-in it made, until it runs out", () => {
-    const t = makeToken({ id, epoch: 2 }, 1000);
+    const t = makeToken({ id, epoch: 2, kind: "friend" }, 1000);
     expect(readToken(t, 2000)).toEqual({ id, epoch: 2 });
     expect(readToken(t.replace(".2.", ".3."), 2000)).toBeNull();
     expect(readToken(t, 1000 + 31 * 86_400_000)).toBeNull();

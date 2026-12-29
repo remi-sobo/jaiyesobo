@@ -53,12 +53,13 @@ export async function playerAction(_: Result | null, form: FormData): Promise<Re
       return { ok: true, message: `New passcode for ${p.username}: ${passcode}. Write it down, it only shows once.` };
     }
     if (p.kind === "jaiye") return fail("Jaiye always stays in.");
-    if (what === "switch") {
-      const { error } = await supa.from("openrun_players").update({ active: !p.active, epoch: p.epoch + 1 }).eq("id", id);
+    if (what === "on" || what === "off") {
+      const active = what === "on";
+      const { error } = await supa.from("openrun_players").update({ active, epoch: p.epoch + 1 }).eq("id", id);
       if (error) throw new Error(error.message);
       await moveRoom();
       revalidatePath("/admin/openrun");
-      return { ok: true, message: p.active ? `${p.name} is off. Their saved game is kept.` : `${p.name} can play again.` };
+      return { ok: true, message: active ? `${p.name} can play again.` : `${p.name} is off. Their saved game is kept.` };
     }
     if (what === "delete") {
       if (cleanUsername(form.get("confirm")) !== p.username) return fail(`Type ${p.username} to delete them and their saved game.`);

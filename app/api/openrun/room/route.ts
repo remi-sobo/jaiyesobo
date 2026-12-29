@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 /**
  * Where players meet, and who they are. The game asks once a minute, so when
  * somebody is removed everyone else moves to a new channel. Names come from
- * here and never from the channel, so nobody can show up under another name.
+ * here, so nobody can make one up. The channel itself doesn't prove who sent a
+ * message, which is fine for invited kids who can only send ready-made lines.
  */
 export async function GET(req: Request) {
   const me = await getPagePlayer(req);

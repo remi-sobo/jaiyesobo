@@ -5,7 +5,7 @@ import { EVENT_TYPES, type Device, type EventType, type NewSiteEvent, type WireB
 export const MAX_EVENTS_PER_BATCH = 25;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PRIVATE_AREAS = ["/admin", "/me", "/games-admin", "/api"];
+const PRIVATE_AREAS = ["/admin", "/me", "/games-admin", "/openrun", "/api"];
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|curl|wget|python|scrapy|facebookexternalhit|pingdom/i;
 
 export function isUuid(v: unknown): v is string {

@@ -10,7 +10,8 @@ import { createServiceClient } from "@/lib/supabase/server";
 export type Player = { id: string; username: string; name: string; kind: "jaiye" | "grownup" | "friend"; epoch: number };
 
 const COOKIE = "openrun_player";
-const MAX_AGE = 60 * 60 * 24 * 30;
+// Jaiye's lasts as long as his PIN does.
+const maxAge = (kind: Player["kind"]) => 60 * 60 * 24 * (kind === "jaiye" ? 7 : 30);
 const COLS = "id, username, name, kind, epoch, active, pass_hash";
 type Row = Player & { active: boolean; pass_hash: string | null };
 
@@ -38,8 +39,8 @@ function sign(payload: string) {
   return crypto.createHmac("sha256", s).update(`openrun:${payload}`).digest("hex");
 }
 
-export function makeToken(p: Pick<Player, "id" | "epoch">, now = Date.now()): string {
-  const payload = `${p.id}.${p.epoch}.${now + MAX_AGE * 1000}`;
+export function makeToken(p: Pick<Player, "id" | "epoch" | "kind">, now = Date.now()): string {
+  const payload = `${p.id}.${p.epoch}.${now + maxAge(p.kind) * 1000}`;
   return `${payload}.${sign(payload)}`;
 }
 
@@ -59,8 +60,12 @@ export async function setPlayerCookie(p: Player) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MAX_AGE,
+    maxAge: maxAge(p.kind),
   });
+}
+
+export async function clearPlayerCookie() {
+  (await cookies()).delete(COOKIE);
 }
 
 // One page load asks for about 40 files. Remember the answer briefly so it isn't 40 lookups.
