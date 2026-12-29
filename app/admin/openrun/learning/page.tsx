@@ -61,7 +61,7 @@ function Body({ loaded, range }: { loaded: NonNullable<Awaited<ReturnType<typeof
   const games = allGames([...loaded.saves, ...loaded.logs]).filter(inRange);
   const subjects = bySubject(work);
   const days = byDay(work, games, loaded.time);
-  const now = standing(loaded.saves.find((s) => s) ?? null);
+  const now = standing(loaded.current);
 
   const pieces = subjects.reduce((n, s) => n + s.pieces.length, 0);
   const asked = subjects.reduce((n, s) => n + s.asked, 0);

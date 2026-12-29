@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allGames, allWork, byDay, bySubject, minutes, newWork, pacificDay, rangeDays, readEntry, standing } from "@/lib/openrun/learning";
+import { allGames, allWork, byDay, bySubject, currentSave, minutes, newWork, pacificDay, rangeDays, readEntry, standing } from "@/lib/openrun/learning";
 
 // Everything here is made up. No real work goes in this repo.
 const T = Date.parse("2026-12-30T02:00:00Z"); // 6 PM on Dec 29, Pacific
@@ -14,8 +14,10 @@ describe("open run learning", () => {
   });
 
   it("finds only what's new in a save", () => {
-    const got = newWork(save([q("a", 1)]), save([q("a", 1), q("b", 0)]));
-    expect(got.map((x) => x.entry.id)).toEqual(["b"]);
+    const ids = (at: number) => newWork(save([q("a", 1)]), save([q("a", 1), q("b", 0)]), at).map((x) => x.entry.id);
+    expect(ids(T + 7 * 864e5)).toEqual(["b"]);
+    // Recent ones are sent again, in case the first copy failed.
+    expect(ids(T + 1000)).toEqual(["a", "b"]);
     expect(newWork(null, save([q("a", 1)]))).toHaveLength(1);
   });
 
@@ -52,6 +54,12 @@ describe("open run learning", () => {
     expect(games).toHaveLength(1);
     expect(games[0].w).toBe(true);
     expect(byDay([], games, [{ day: "2026-12-29", seconds: 600 }, { day: "2026-12-28", seconds: 5 }])).toMatchObject([{ day: "2026-12-29", seconds: 600 }]);
+  });
+
+  it("doesn't bring back a game he deleted", () => {
+    const old = { name: "old" }, other = { name: "other" };
+    expect(currentSave([{ slot: 0, at: 9, data: null }, { slot: 0, at: 8, data: old }, { slot: 1, at: 5, data: other }])).toBe(other);
+    expect(currentSave([{ slot: 0, at: 9, data: null }, { slot: 0, at: 8, data: old }])).toBeNull();
   });
 
   it("says where he is now", () => {

@@ -1,5 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
-import { newWork, pacificDay, type Save } from "@/lib/openrun/learning";
+import { currentSave, newWork, pacificDay, type Save } from "@/lib/openrun/learning";
 
 const MAX_GAP_MS = 5 * 60_000;
 
@@ -61,5 +61,5 @@ export async function loadLearning(from: string, to: string) {
   ]);
   const bad = saves.error ?? logs.error ?? time.error;
   if (bad) throw new Error(bad.message);
-  return { kept, saves: (saves.data ?? []).map((r) => r.data), logs: (logs.data ?? []).map((r) => ({ log: r.log })), time: time.data ?? [] };
+  return { kept, current: currentSave(saves.data ?? []), saves: (saves.data ?? []).map((r) => r.data), logs: (logs.data ?? []).map((r) => ({ log: r.log })), time: time.data ?? [] };
 }

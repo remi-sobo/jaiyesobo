@@ -60,7 +60,9 @@ export async function getKidSession() {
 
 export async function getAdminSession() {
   const c = await cookies();
-  return verify(c.get(ADMIN_COOKIE)?.value);
+  const s = verify(c.get(ADMIN_COOKIE)?.value);
+  // Jaiye's own sign-in is signed the same way, so it has to say parent.
+  return s?.role === "parent" ? s : null;
 }
 
 export async function requireKid(returnPath?: string) {

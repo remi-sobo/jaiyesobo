@@ -80,14 +80,18 @@ export function readEntry(raw: unknown): Entry | null {
   };
 }
 
+const DAY = 86_400_000;
 const recOf = (save: Save | null | undefined) => list(obj(obj(save).sch).rec);
 
-/** Entries in this save that weren't in the one before it. */
-export function newWork(before: Save | null | undefined, now: Save | null | undefined): { entry: Entry; raw: unknown }[] {
+/**
+ * Entries to copy out of this save: any that weren't in the one before it, and
+ * everything from the last two days, so a copy that failed gets another chance.
+ */
+export function newWork(before: Save | null | undefined, now: Save | null | undefined, at = Date.now()): { entry: Entry; raw: unknown }[] {
   const had = new Set(recOf(before).map((r) => obj(r).id));
   return recOf(now).flatMap((raw) => {
     const entry = readEntry(raw);
-    return entry && !had.has(entry.id) ? [{ entry, raw }] : [];
+    return entry && (!had.has(entry.id) || entry.t > at - 2 * DAY) ? [{ entry, raw }] : [];
   });
 }
 
@@ -155,7 +159,7 @@ export function rangeDays(key: string | undefined, now: number): { key: RangeKey
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   if (key === "month") return { key, from: `${today.slice(0, 7)}-01`, to: today };
   if (key === "last") return { key, from: iso(new Date(Date.UTC(y, m - 2, 1))), to: iso(new Date(Date.UTC(y, m - 1, 0))) };
-  if (key === "all") return { key, from: "0000-01-01", to: "9999-12-31" };
+  if (key === "all") return { key, from: "2000-01-01", to: "9999-12-31" };
   const start = new Date(`${today}T00:00:00Z`);
   start.setUTCDate(start.getUTCDate() - 6);
   return { key: "week", from: iso(start), to: today };
@@ -165,8 +169,6 @@ export function rangeDays(key: string | undefined, now: number): { key: RangeKey
 export type Piece = { latest: Entry; earlier: Entry[] };
 export type Quiz = { key: string; title: string; right: number; asked: number; missed: Entry[] };
 export type Subject = { key: string; name: string; pieces: Piece[]; quizzes: Quiz[]; right: number; asked: number };
-
-const DAY = 86_400_000;
 
 /** Groups entries (newest first) by subject: his writing, with earlier tries folded in, and his questions, counted. */
 export function bySubject(entries: Entry[]): Subject[] {
@@ -223,6 +225,13 @@ export type Standing = {
   jobs: string[];
   drafts: { name: string; text: string }[];
 };
+
+/** The game he's playing now: the newest save in each slot, then the newest of those he hasn't deleted. */
+export function currentSave(rows: { slot: number; at: number; data: Save | null }[]): Save | null {
+  const top = new Map<number, (typeof rows)[number]>();
+  for (const r of rows) if (r.at > (top.get(r.slot)?.at ?? 0)) top.set(r.slot, r);
+  return [...top.values()].filter((r) => r.data).sort((a, b) => b.at - a.at)[0]?.data ?? null;
+}
 
 /** What he's finished so far in one saved game. */
 export function standing(save: Save | null): Standing {
