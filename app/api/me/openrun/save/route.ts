@@ -50,8 +50,9 @@ export async function PUT(req: Request) {
 
   const now = await newest(slot);
   if (now.error) return NextResponse.json({ error: "save_failed" }, { status: 500 });
-  // A delete always wins, even if his device's clock runs ahead of ours.
-  const stamp = data === null ? Math.max(at, (now.data?.at ?? 0) + 1) : at;
+  // Saves carry his device's clock. A delete goes just after the save it removes,
+  // never at our clock, so a new game from a device running slow isn't refused.
+  const stamp = data === null ? (now.data?.at ?? 0) + 1 : at;
   if (now.data && now.data.at > stamp) return NextResponse.json({ error: "newer_save" }, { status: 409 });
 
   const { error } = await createServiceClient()

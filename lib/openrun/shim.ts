@@ -24,6 +24,7 @@ const db={doc:p=>{const slot=+p.slice(-1);return{
 const ask=async(prompt,json,signal)=>{let r;try{r=await fetch(API+'ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,json}),signal})}catch(e){throw{code:signal&&signal.aborted?'cancelled':'offline'}}
  if(r.status===401)throw{code:'session_expired'};if(r.status===429)throw{code:'rate_limited'};if(!r.ok)throw{code:'failed'};return r.json()};
 const sample=async(p,o={})=>{const x=await ask(p,false,o.signal);if(o.onText)o.onText(x);return x};
-sample.json=async(p,o={})=>(await ask(p,true,o.signal)).value;
+const care=t=>{const d=document.createElement('div');d.setAttribute('role','alertdialog');d.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:20px';const c=document.createElement('div');c.style.cssText='background:#fff;color:#111;border-radius:14px;padding:24px;max-width:420px;font:600 19px/1.45 Inter,sans-serif';c.textContent=t;const b=document.createElement('button');b.textContent='OK';b.style.cssText='display:block;margin-top:18px;padding:12px 26px;font:700 17px Inter,sans-serif;border:0;border-radius:10px;background:#e03a3e;color:#fff';b.addEventListener('click',()=>d.remove());c.append(b);d.append(c);document.body.append(d);b.focus()};
+sample.json=async(p,o={})=>{const x=await ask(p,true,o.signal);if(x.care)care(x.care);return x.value};
 window.claude={use:async n=>n==='db'?db:n==='sample'?sample:null};
 })();`;

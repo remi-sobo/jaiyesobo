@@ -40,6 +40,7 @@ export function parseRange(header: string | null, size: number): { start: number
 
 /** Points the page at its files and adds the script that connects it to this site. */
 export function preparePage(html: string, release: Release, shim: string): string {
+  if (!html.includes("<head>")) throw new Error("index.html has no <head>, so saving can't be added");
   const withVersions = html.replace(/(src|href)="([\w./-]+)"/g, (all, attr, name) => {
     const f = release.files[name];
     return f ? `${attr}="${name}?v=${f.h}"` : all;

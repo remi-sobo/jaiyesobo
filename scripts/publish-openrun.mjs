@@ -33,6 +33,7 @@ async function main() {
     if (!r.ok) throw new Error(`${r.status} ${JSON.stringify(j)}`);
     return j;
   };
+  if (!fs.readFileSync(path.join(dir, "index.html"), "utf8").includes("<head>")) throw new Error("index.html needs a <head>");
   const { files, bytes } = pack(dir);
   const { missing } = await send("", JSON.stringify({ files, check: true }));
   console.log(`${Object.keys(files).length} files, ${missing.length} new`);

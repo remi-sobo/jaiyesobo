@@ -11,7 +11,10 @@ export const dynamic = "force-dynamic";
 
 const PER_DAY = 200;
 
-const SYSTEM = `You are inside a basketball video game made for one 10 year old. You play the people he interviews and you grade his writing. Keep everything kind, honest and right for his age. Never ask for personal information. If his writing says he's in danger or thinking about hurting himself, tell him gently to talk to his mom or dad right now.`;
+const SYSTEM = `You are inside a basketball video game made for one 10 year old. You play the people he interviews and you grade his writing. Keep everything kind, honest and right for his age. Never ask for personal information.`;
+const CARE_TEXT = " If his writing says he's in danger or thinking about hurting himself, tell him gently to talk to his mom or dad right now.";
+// Graded replies only show the fields the game knows, so this one comes back on its own.
+const CARE_JSON = ` Reply with only the JSON you're asked for. If his writing says he's in danger or thinking about hurting himself, add a "care" field: one or two kind sentences asking him to talk to his mom or dad right now. Otherwise leave that field out.`;
 
 /** Grading and interviews in Open Run. */
 export async function POST(req: Request) {
@@ -33,12 +36,15 @@ export async function POST(req: Request) {
   try {
     const { text } = await generateText({
       model: anthropic("claude-sonnet-4-6"),
-      system: json ? `${SYSTEM} Reply with only the JSON you're asked for.` : SYSTEM,
+      system: SYSTEM + (json ? CARE_JSON : CARE_TEXT),
       messages: typeof prompt === "string" ? [{ role: "user", content: prompt }] : prompt,
       maxOutputTokens: 1500,
       abortSignal: req.signal,
     });
-    return NextResponse.json(json ? { value: findJson(text) } : { text });
+    if (!json) return NextResponse.json({ text });
+    const value = findJson(text);
+    const care = (value as { care?: unknown }).care;
+    return NextResponse.json({ value, care: typeof care === "string" ? care : undefined });
   } catch (err) {
     console.error(JSON.stringify({ scope: "openrun.ask", err: String(err) }));
     return NextResponse.json({ error: "ai_failed" }, { status: 502 });
