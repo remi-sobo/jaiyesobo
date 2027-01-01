@@ -37,5 +37,6 @@ export async function GET(req: Request) {
     const made = await makeDeck(kid, r.month.slice(0, 7)).catch((e) => ({ ok: false as const, why: String(e) }));
     decks.push(`${kid.display_name} ${r.month.slice(0, 7)}: ${made.ok ? "made" : made.why}`);
   }
-  return NextResponse.json({ synced, decks });
+  if (decks.length) console.log(JSON.stringify({ scope: "records.cron", decks }));
+  return NextResponse.json({ synced, decks: decks.length });
 }

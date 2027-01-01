@@ -42,13 +42,14 @@ create table if not exists record_items (
   drive_error text,
   synced_at timestamptz,
   claimed_at timestamptz,
+  tried_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz,
   unique (kid_id, source_key)
 );
 create index if not exists record_items_month_idx on record_items (kid_id, happened_on);
-create index if not exists record_items_unsynced_idx on record_items (updated_at) where synced_at is null;
+create index if not exists record_items_unsynced_idx on record_items (tried_at) where synced_at is null;
 
 create table if not exists record_files (
   id uuid primary key default gen_random_uuid(),
@@ -93,7 +94,9 @@ create table if not exists record_months (
 
 create table if not exists record_folders (
   path text primary key,
-  drive_id text not null
+  drive_id text not null,
+  /* False for folders the family made, which the site can add to but not look up. */
+  made boolean not null default true
 );
 
 create table if not exists record_tickets (

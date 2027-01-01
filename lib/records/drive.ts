@@ -37,8 +37,12 @@ export async function ensureFolder(drive: drive_v3.Drive, path: string[]): Promi
   let parent = "";
   for (let i = 0; i < path.length; i++) {
     const key = path.slice(0, i + 1).join("/");
-    const row = must(await supa.from("record_folders").select("drive_id").eq("path", key).maybeSingle<{ drive_id: string }>());
-    if (row) {
+    const row = must(await supa.from("record_folders").select("drive_id, made").eq("path", key).maybeSingle<{ drive_id: string; made: boolean }>());
+    if (row?.made && (await isGone(drive, row.drive_id))) {
+      // Someone threw the folder away. Forget it and everything in it, and make a new one.
+      must(await supa.from("record_folders").delete().eq("path", key));
+      must(await supa.from("record_folders").delete().like("path", `${key}/%`));
+    } else if (row) {
       parent = row.drive_id;
       continue;
     }
@@ -57,6 +61,15 @@ export async function ensureFolder(drive: drive_v3.Drive, path: string[]): Promi
   return parent;
 }
 
+async function isGone(drive: drive_v3.Drive, id: string): Promise<boolean> {
+  try {
+    return !!(await drive.files.get({ fileId: id, fields: "trashed" })).data.trashed;
+  } catch (e) {
+    if (status(e) === 404) return true;
+    throw e;
+  }
+}
+
 /** Puts a file in Drive's trash, where it can be brought back for 30 days. */
 async function trash(drive: drive_v3.Drive, id: string) {
   try {
@@ -66,14 +79,23 @@ async function trash(drive: drive_v3.Drive, id: string) {
   }
 }
 
-export async function putFile(drive: drive_v3.Drive, folder: string, name: string, from: string, body: Buffer | Readable, as?: string) {
+export async function putFile(drive: drive_v3.Drive, folder: string, name: string, from: string, body: Buffer | Readable, as?: string, tag?: Record<string, string>) {
   const made = await drive.files.create({
-    requestBody: { name, parents: [folder], ...(as ? { mimeType: as } : {}) },
+    requestBody: { name, parents: [folder], ...(as ? { mimeType: as } : {}), ...(tag ? { appProperties: tag } : {}) },
     media: { mimeType: from, body: Buffer.isBuffer(body) ? Readable.from([body]) : body },
     fields: "id, webViewLink",
   });
   if (!made.data.id) throw new Error("Drive upload returned no id");
   return { id: made.data.id, link: made.data.webViewLink ?? `https://drive.google.com/open?id=${made.data.id}` };
+}
+
+/**
+ * What's in Drive with this tag. Each copy carries its record's id, so one that
+ * went up just as the connection dropped is still found, not sent twice.
+ */
+async function tagged(drive: drive_v3.Drive, key: "item" | "part", value: string): Promise<string[]> {
+  const r = await drive.files.list({ q: `appProperties has { key='${key}' and value='${value}' } and trashed=false`, fields: "files(id)", pageSize: 100 });
+  return (r.data.files ?? []).flatMap((f) => (f.id ? [f.id] : []));
 }
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -87,15 +109,24 @@ const safeName = (s: string) => s.replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(
  * out. Safe to run again at any time. Returns false if it still needs doing.
  */
 export async function syncItem(id: string): Promise<boolean> {
+  // A tap while it was working means there's more to do, so look again before leaving.
+  for (let n = 0; n < 4; n++) {
+    const r = await syncOnce(id);
+    if (r !== "changed") return r === "done";
+  }
+  return false;
+}
+
+async function syncOnce(id: string): Promise<"done" | "changed" | "no"> {
   const supa = db();
   const stale = new Date(Date.now() - 6 * 60_000).toISOString();
-  const claimed = must(await supa.from("record_items").update({ claimed_at: new Date().toISOString() }).eq("id", id).or(`claimed_at.is.null,claimed_at.lt.${stale}`).select("id"));
-  if (!claimed?.length) return false;
+  const claimed = must(await supa.from("record_items").update({ claimed_at: new Date().toISOString(), tried_at: new Date().toISOString() }).eq("id", id).or(`claimed_at.is.null,claimed_at.lt.${stale}`).select("id"));
+  if (!claimed?.length) return "no";
   try {
     const item = await loadItem(id);
-    if (!item) return true;
+    if (!item) return "done";
     const wanted = item.picked && !item.deleted_at;
-    const inDrive = item.files.some((f) => f.drive_id) || item.doc_drive_id;
+    const inDrive = item.files.some((f) => f.drive_id) || item.doc_drive_id || item.drive_folder;
     if (wanted || inDrive) {
       const drive = await getDriveClient();
       if (wanted) await put(drive, item);
@@ -103,11 +134,11 @@ export async function syncItem(id: string): Promise<boolean> {
     }
     // Only done if nobody changed it in the meantime.
     const done = must(await supa.from("record_items").update({ synced_at: new Date().toISOString(), drive_error: null }).eq("id", id).eq("updated_at", item.updated_at).select("id"));
-    return !!done?.length;
+    return done?.length ? "done" : "changed";
   } catch (e) {
     console.error(JSON.stringify({ scope: "records.sync", id, err: String(e) }));
     await supa.from("record_items").update({ drive_error: plain(e) }).eq("id", id);
-    return false;
+    return "no";
   } finally {
     await supa.from("record_items").update({ claimed_at: null }).eq("id", id);
   }
@@ -115,12 +146,9 @@ export async function syncItem(id: string): Promise<boolean> {
 
 async function takeOut(drive: drive_v3.Drive, item: Item) {
   const supa = db();
-  for (const f of item.files) {
-    if (!f.drive_id) continue;
-    await trash(drive, f.drive_id);
-    must(await supa.from("record_files").update({ drive_id: null }).eq("id", f.id));
-  }
-  if (item.doc_drive_id) await trash(drive, item.doc_drive_id);
+  const ids = [...item.files.map((f) => f.drive_id), item.doc_drive_id, ...(await tagged(drive, "item", item.id))];
+  for (const old of new Set(ids)) if (old) await trash(drive, old);
+  must(await supa.from("record_files").update({ drive_id: null }).eq("item_id", item.id));
   must(await supa.from("record_items").update({ doc_drive_id: null, doc_rev: null, drive_folder: null }).eq("id", item.id));
 }
 
@@ -140,23 +168,29 @@ async function put(drive: drive_v3.Drive, item: Item) {
   const files = item.files.filter((f) => !f.poster).sort((a, b) => a.sort - b.sort);
   for (const [n, f] of files.entries()) {
     if (f.drive_id) continue;
+    const [there] = await tagged(drive, "part", f.id);
+    if (there) {
+      must(await supa.from("record_files").update({ drive_id: there }).eq("id", f.id));
+      continue;
+    }
     const link = must(await supa.storage.from(BUCKET).createSignedUrl(f.path, 900))!;
     const res = await fetch(link.signedUrl);
     if (!res.ok || !res.body) throw new Error(`storage ${res.status}`);
     const ext = f.path.split(".").pop();
-    const made = await putFile(drive, folder, `${safeName(item.title)}${files.length > 1 ? ` ${n + 1}` : ""}.${ext}`, f.mime, Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]));
+    const made = await putFile(drive, folder, `${safeName(item.title)}${files.length > 1 ? ` ${n + 1}` : ""}.${ext}`, f.mime, Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]), undefined, { item: item.id, part: f.id });
     must(await supa.from("record_files").update({ drive_id: made.id }).eq("id", f.id));
   }
 
   if (item.body.trim()) {
     const words = html(item);
     const rev = crypto.createHash("sha256").update(words).digest("hex").slice(0, 16);
-    if (!item.doc_drive_id) {
-      const made = await putFile(drive, folder, safeName(item.title), "text/html", words, DOC);
+    const doc = item.doc_drive_id && !(rev !== item.doc_rev && (await isGone(drive, item.doc_drive_id))) ? item.doc_drive_id : (await tagged(drive, "part", `doc-${item.id}`))[0];
+    if (!doc) {
+      const made = await putFile(drive, folder, safeName(item.title), "text/html", words, DOC, { item: item.id, part: `doc-${item.id}` });
       must(await supa.from("record_items").update({ doc_drive_id: made.id, doc_rev: rev }).eq("id", item.id));
     } else if (rev !== item.doc_rev) {
-      await drive.files.update({ fileId: item.doc_drive_id, requestBody: { name: safeName(item.title) }, media: { mimeType: "text/html", body: Readable.from([words]) } });
-      must(await supa.from("record_items").update({ doc_rev: rev }).eq("id", item.id));
+      await drive.files.update({ fileId: doc, requestBody: { name: safeName(item.title) }, media: { mimeType: "text/html", body: Readable.from([words]) } });
+      must(await supa.from("record_items").update({ doc_drive_id: doc, doc_rev: rev }).eq("id", item.id));
     }
   } else if (item.doc_drive_id) {
     await trash(drive, item.doc_drive_id);
@@ -164,8 +198,8 @@ async function put(drive: drive_v3.Drive, item: Item) {
   }
 }
 
-/** Anything whose Drive copy is behind, oldest first. */
+/** Anything whose Drive copy is behind, the longest untried first, so one that keeps failing can't block the rest. */
 export async function behind(limit = 40): Promise<string[]> {
-  const rows = must(await db().from("record_items").select("id").is("synced_at", null).order("updated_at").limit(limit).returns<{ id: string }[]>());
+  const rows = must(await db().from("record_items").select("id").is("synced_at", null).or("picked.is.true,drive_folder.not.is.null").order("tried_at", { nullsFirst: true }).limit(limit).returns<{ id: string }[]>());
   return (rows ?? []).map((r) => r.id);
 }

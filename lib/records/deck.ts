@@ -2,8 +2,8 @@ import sharp from "sharp";
 import { getDriveClient } from "@/lib/google/drive";
 import { ART, stillPath } from "@/lib/records/art";
 import { talkingNotes } from "@/lib/records/draft";
-import { behind, DOC, ensureFolder, esc, paras, putFile, SLIDES, syncItem } from "@/lib/records/drive";
-import { buildDeck, monthName, monthPath, firstDay, type Slide } from "@/lib/records/model";
+import { DOC, ensureFolder, esc, paras, putFile, SLIDES, syncItem } from "@/lib/records/drive";
+import { buildDeck, monthName, monthPath, firstDay, type Item, type Slide } from "@/lib/records/model";
 import { renderPptx, type Pic } from "@/lib/records/pptx";
 import { BUCKET, coverLine, db, loadMonth, must, readObject, saveMonth } from "@/lib/records/store";
 
@@ -29,10 +29,14 @@ export type Made = { ok: true; drive: boolean } | { ok: false; why: string };
 /** Makes the month's slides and talking notes. Always new files, so nobody's edits to an older one are lost. */
 export async function makeDeck(kid: { id: string; display_name: string }, month: string): Promise<Made> {
   // The slides link to videos and papers in Drive, so those go up first.
-  const late = new Set(await behind(200));
-  for (const i of (await loadMonth(kid.id, month)).items) if (i.picked && late.has(i.id)) await syncItem(i.id);
+  const late = (i: Item) => i.picked && !i.synced_at;
+  for (const i of (await loadMonth(kid.id, month)).items) if (late(i)) await syncItem(i.id);
+  // One that's already on its way is someone else's to finish, so give it a minute.
+  let data = await loadMonth(kid.id, month);
+  for (const stop = Date.now() + 60_000; data.items.some((i) => late(i) && !i.drive_error) && Date.now() < stop; data = await loadMonth(kid.id, month)) await new Promise((r) => setTimeout(r, 3000));
+  if (data.items.some((i) => late(i) && !i.drive_error)) return { ok: false, why: "Some of what you picked is still going to Drive. Try again in a minute." };
 
-  const { items, next, before, row } = await loadMonth(kid.id, month);
+  const { items, next, before, row } = data;
   const picked = items.filter((i) => i.picked);
   if (!picked.length) return { ok: false, why: "Pick at least one piece first." };
   const line = await coverLine(kid.display_name);

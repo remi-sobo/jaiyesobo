@@ -1,7 +1,7 @@
 import { publishedPosts } from "@/lib/content/posts";
 import { allWork, bySubject, pacificDay, subjectName as gameSubject } from "@/lib/openrun/learning";
 import { loadLearning } from "@/lib/openrun/work";
-import { firstDay, lastDay } from "@/lib/records/model";
+import { dayName, firstDay, lastDay } from "@/lib/records/model";
 import { db, must } from "@/lib/records/store";
 
 /** Work that's already on the site and isn't in the records yet. */
@@ -32,7 +32,7 @@ export async function findWork(kid: { id: string; display_name: string }, month:
     }
     if (s.asked >= 5) {
       const last = mine.filter((e) => gameSubject(e.s) === s.name).reduce((t, e) => Math.max(t, e.t), 0);
-      found.push({ key: `openrun-quiz:${month}:${s.key}`, subject, title: `${s.name} questions`, happened_on: last ? pacificDay(last) : to, did: `I answered ${s.asked} ${s.name.toLowerCase()} questions in Open Run this month and got ${s.right} right.`, body: "", link: "", from: "Open Run" });
+      found.push({ key: `openrun-quiz:${month}:${s.key}`, subject, title: `${s.name} questions`, happened_on: last ? pacificDay(last) : to, did: `By ${dayName(last ? pacificDay(last) : to)} I had answered ${s.asked} ${s.name.toLowerCase()} questions in Open Run this month and got ${s.right} right the first time.`, body: "", link: "", from: "Open Run" });
     }
   }
   if (!found.length) return [];
