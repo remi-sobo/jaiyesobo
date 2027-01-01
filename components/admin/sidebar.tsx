@@ -63,6 +63,10 @@ export default function Sidebar({
         )}
       </div>
 
+      <NavGroup label="Homeschool">
+        <NavItem href="/admin/records" active={is("/admin/records")} label="Learning records" />
+      </NavGroup>
+
       <NavGroup label="This week">
         <NavItem href="/admin/plan" active={is("/admin/plan") || pathname === "/admin"} label="Plan" />
         <NavItem
@@ -127,7 +131,7 @@ export default function Sidebar({
       <div className="mt-auto pt-6 border-t border-[var(--color-line)] flex items-center justify-between font-[family-name:var(--font-jetbrains)] text-[0.6rem] uppercase tracking-[0.2em] text-[var(--color-warm-mute)]">
         <span className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-green)]" />
-          Signed in as Dad
+          Signed in
         </span>
         <button onClick={logout} className="hover:text-[var(--color-red)] transition-colors">
           Log out
@@ -139,6 +143,7 @@ export default function Sidebar({
 }
 
 const MOBILE_LINKS = [
+  { href: "/admin/records", label: "Learning records" },
   { href: "/admin/plan", label: "Plan" },
   { href: "/admin/uploads", label: "Uploads" },
   { href: "/admin/ask-dad", label: "Ask Dad" },

@@ -15,19 +15,19 @@ export async function GET(req: Request) {
   const error = url.searchParams.get("error");
 
   if (error) {
-    return NextResponse.redirect(new URL(`/admin?drive_error=${encodeURIComponent(error)}`, req.url));
+    return NextResponse.redirect(new URL("/admin/records?drive=failed", req.url));
   }
   if (!code || !verifyOAuthState(state)) {
-    return NextResponse.redirect(new URL("/admin?drive_error=invalid_state", req.url));
+    return NextResponse.redirect(new URL("/admin/records?drive=failed", req.url));
   }
 
   const redirectUri = `${url.origin}/api/auth/google/callback`;
   try {
     const tokens = await exchangeCode(code, redirectUri);
     await saveTokens(tokens);
-    return NextResponse.redirect(new URL("/admin?drive_connected=1", req.url));
+    return NextResponse.redirect(new URL("/admin/records?drive=connected", req.url));
   } catch (err) {
     console.error("Google OAuth callback failed:", err);
-    return NextResponse.redirect(new URL("/admin?drive_error=exchange_failed", req.url));
+    return NextResponse.redirect(new URL("/admin/records?drive=failed", req.url));
   }
 }
